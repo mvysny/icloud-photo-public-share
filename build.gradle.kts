@@ -27,10 +27,12 @@ kotlin {
     explicitApi()
 }
 
-// JDK 12+ adds Java members that collide with Kotlin stdlib ones (seen with the Stream API); kotlinc then prefers the
-// Java member, which Android lacks, so the call throws there at runtime.
-if (JavaVersion.current() > JavaVersion.VERSION_11 && gradle.startParameter.taskNames.contains("publish")) {
-    throw GradleException("Release this library with JDK 11 or lower, to ensure Android compatibility; current JDK is ${JavaVersion.current()}")
+// The Java 8 API, not the running JDK's: JDK 12+ adds Java members that collide with Kotlin stdlib ones (seen with
+// the Stream API); kotlinc then prefers the Java member, which Android lacks, so the call throws there at runtime.
+// CI's own JDK 8 knows no --release. Not a toolchain: the CI matrix would then test the toolchain's JDK alone.
+if (JavaVersion.current().isJava9Compatible) {
+    tasks.withType<KotlinCompile> { compilerOptions.freeCompilerArgs.add("-Xjdk-release=1.8") }
+    tasks.withType<JavaCompile>().configureEach { options.release = 8 }
 }
 
 dependencies {
